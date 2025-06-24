@@ -67,6 +67,11 @@ def _impl(repository_ctx):
     if cp.return_code != 0:
         fail("Failed to copy image content: {}".format(cp.stderr), cp.return_code)
 
+    # Fix permissions after docker cp to avoid chmod failures
+    chmod_result = repository_ctx.execute(["chmod", "-R", "u+w", "."])
+    if chmod_result.return_code != 0:
+        fail("Failed to fix permissions: {}".format(chmod_result.stderr), chmod_result.return_code)
+
     repository_ctx.report_progress("Extracted {}.".format(repository_ctx.attr.image))
 
     patcher = repository_ctx.path(repository_ctx.attr._patcher).realpath
