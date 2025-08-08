@@ -47,12 +47,16 @@ def _impl(repository_ctx):
     if created.return_code != 0:
         fail("Failed to create stopped container: {}".format(created.stderr), created.return_code)
     container_id = created.stdout.strip()
+    # Use docker export + tar with temporary file to avoid memory issues
+    tar = repository_ctx.which("tar")
+    if not tar:
+        fail("Failed to find tar.")
+    
+    # Export and extract in one pipeline to avoid memory issues
     cp = repository_ctx.execute(
         [
-            docker,
-            "cp",
-            "{}:/".format(container_id),
-            ".",
+            "sh", "-c",
+            "{} export {} | {} xf -".format(docker, container_id, tar)
         ],
     )
     remove = repository_ctx.execute(
